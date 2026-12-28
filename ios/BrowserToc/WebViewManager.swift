@@ -162,7 +162,7 @@ extension WebViewManager: WKNavigationDelegate, WKUIDelegate {
         }
     }
 
-    nonisolated func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
             if url.scheme == "http" || url.scheme == "https" { webView.load(navigationAction.request) }
         }

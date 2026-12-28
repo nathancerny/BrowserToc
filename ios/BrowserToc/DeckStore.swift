@@ -217,7 +217,7 @@ final class DeckStore: ObservableObject {
         saveDecks()
     }
 
-    static func normalizeUrl(_ raw: String) -> String? {
+    nonisolated static func normalizeUrl(_ raw: String) -> String? {
         var c = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !c.isEmpty else { return nil }
         if !c.lowercased().hasPrefix("http://") && !c.lowercased().hasPrefix("https://") { c = "https://\(c)" }
