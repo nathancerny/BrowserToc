@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BrowserToc</string>
+    <string name="reader">Reader</string>
+    <string name="live_web">Live Web</string>
+    <string name="done">Done</string>
+    <string name="retry">Retry</string>
+    <string name="skip">Skip</string>
+</resources>

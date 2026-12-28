@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bt_bg">#0C0F14</color>
+    <color name="bt_bg_deep">#07090D</color>
+    <color name="bt_surface">#141923</color>
+    <color name="bt_surface_elevated">#1C2331</color>
+    <color name="bt_dock_bg">#E60C0F14</color>
+    <color name="bt_border">#2BFFFFFF</color>
+    <color name="bt_border_subtle">#18FFFFFF</color>
+
+    <color name="bt_text_primary">#F8FAFC</color>
+    <color name="bt_text_secondary">#94A3B8</color>
+    <color name="bt_text_muted">#64748B</color>
+
+    <!-- Reader themes -->
+    <color name="bt_reader_light_bg">#FBFBF9</color>
+    <color name="bt_reader_light_text">#171717</color>
+    <color name="bt_reader_light_muted">#525252</color>
+    <color name="bt_reader_sepia_bg">#F5EFE2</color>
+    <color name="bt_reader_sepia_text">#3B2F20</color>
+    <color name="bt_reader_sepia_muted">#6E5C45</color>
+
+    <!-- Brand palette: Cyan -> Indigo -> Purple -->
+    <color name="bt_cyan">#06B6D4</color>
+    <color name="bt_indigo">#6366F1</color>
+    <color name="bt_purple">#A855F7</color>
+
+    <color name="bt_emerald">#10B981</color>
+    <color name="bt_emerald_bg">#3810B981</color>
+    <color name="bt_emerald_text">#6EE7B7</color>
+    <color name="bt_emerald_border">#7310B981</color>
+
+    <color name="bt_danger">#F87171</color>
+    <color name="bt_white_10">#1AFFFFFF</color>
+    <color name="bt_white_16">#29FFFFFF</color>
+    <color name="bt_white_25">#40FFFFFF</color>
+</resources>

@@ -1,0 +1,141 @@
+package com.browsertoc.app.data
+
+enum class DeckKind { RSS, GAMES, WEB }
+enum class ControlsSide { RIGHT, LEFT }
+enum class ControlsMode { BUBBLE, SIDE_RAIL, GESTURES_ONLY }
+enum class ReaderTheme { DARK, LIGHT, SEPIA }
+enum class ReaderFontSize { SMALL, MEDIUM, LARGE }
+
+data class DeckSource(
+    val id: String,
+    val title: String,
+    val url: String,
+    val tags: String = ""
+)
+
+data class Deck(
+    val id: String,
+    var title: String,
+    val kind: DeckKind,
+    val category: String,
+    val sources: MutableList<DeckSource> = mutableListOf()
+)
+
+data class FeedArticle(
+    val id: String,
+    val sourceTitle: String,
+    val title: String,
+    val link: String,
+    val summary: String,
+    val contentHtml: String,
+    val imageUrl: String?,
+    val publishedAtMs: Long,
+    val readMinutes: Int
+)
+
+data class SavedEntry(
+    val title: String,
+    val url: String,
+    val source: String,
+    val savedAtMs: Long
+)
+
+data class BrowserSettings(
+    val controlsMode: ControlsMode = ControlsMode.BUBBLE,
+    val controlsSide: ControlsSide = ControlsSide.RIGHT,
+    val autoCollapseControls: Boolean = true,
+    val swipeDownForNext: Boolean = true,
+    val twoFingerSwipe: Boolean = true,
+    val readerTheme: ReaderTheme = ReaderTheme.DARK,
+    val readerFontSize: ReaderFontSize = ReaderFontSize.MEDIUM,
+    val skipReadItems: Boolean = false,
+    val hapticsEnabled: Boolean = true,
+    val preloadNext: Boolean = true,
+    val desktopUserAgent: Boolean = false,
+    val bubbleRightEdge: Boolean = true,
+    val bubbleYFraction: Float = 0.24f,
+    val showHintSeen: Boolean = false
+)
+
+object StarterDecks {
+
+    // All starter feeds and URLs are live HTTP 200 neutral open-web sources (zero trademarked wrappers)
+    fun defaultDecks(): MutableList<Deck> = mutableListOf(
+        Deck(
+            id = "games-rss",
+            title = "Games & Puzzles Feed",
+            kind = DeckKind.RSS,
+            category = "Games",
+            sources = mutableListOf(
+                DeckSource("puzzling-se", "Puzzling SE", "https://puzzling.stackexchange.com/feeds", "puzzles riddles logic"),
+                DeckSource("futility-closet", "Futility Closet", "https://www.futilitycloset.com/feed/", "lateral puzzles trivia"),
+                DeckSource("lichess-blog", "Lichess", "https://lichess.org/blog.atom", "chess puzzles strategy"),
+                DeckSource("bgg-blog", "BoardGameGeek", "https://boardgamegeek.com/rss/blog/1", "board games tabletop"),
+                DeckSource("rps", "Rock Paper Shotgun", "https://www.rockpapershotgun.com/feed", "indie games pc"),
+                DeckSource("eurogamer", "Eurogamer", "https://www.eurogamer.net/feed", "gaming news reviews"),
+                DeckSource("polygon", "Polygon", "https://www.polygon.com/rss/index.xml", "games culture"),
+                DeckSource("kotaku", "Kotaku", "https://kotaku.com/rss", "games news")
+            )
+        ),
+        Deck(
+            id = "classic-web-games",
+            title = "Classic Web Games",
+            kind = DeckKind.GAMES,
+            category = "Play",
+            sources = mutableListOf(
+                DeckSource("g-2048", "2048", "https://play2048.co/", "math tile slide"),
+                DeckSource("g-minesweeper", "Minesweeper", "https://minesweeperonline.com/", "classic logic grid"),
+                DeckSource("g-nonograms", "Nonograms", "https://www.puzzle-nonograms.com/", "picross logic grid"),
+                DeckSource("g-starbattle", "Star Battle", "https://www.puzzle-star-battle.com/", "logic regions grid"),
+                DeckSource("g-slitherlink", "Slitherlink", "https://www.puzzle-loop.com/", "loop logic grid"),
+                DeckSource("g-sudoku", "Daily Sudoku", "https://www.puzzle-sudoku.com/", "numbers logic 9x9"),
+                DeckSource("g-guardian-quick", "Quick Crossword", "https://www.theguardian.com/crosswords/series/quick", "crossword words")
+            )
+        ),
+        Deck(
+            id = "top-news",
+            title = "Top News",
+            kind = DeckKind.RSS,
+            category = "News",
+            sources = mutableListOf(
+                DeckSource("npr", "NPR News", "https://feeds.npr.org/1001/rss.xml", "news us world"),
+                DeckSource("bbc", "BBC World", "https://feeds.bbci.co.uk/news/world/rss.xml", "news world"),
+                DeckSource("guardian-world", "The Guardian", "https://www.theguardian.com/world/rss", "news world"),
+                DeckSource("pbs", "PBS NewsHour", "https://www.pbs.org/newshour/feeds/rss/headlines", "news headlines")
+            )
+        ),
+        Deck(
+            id = "tech-maker",
+            title = "Tech & Maker",
+            kind = DeckKind.RSS,
+            category = "Tech",
+            sources = mutableListOf(
+                DeckSource("hn", "Hacker News", "https://hnrss.org/frontpage", "tech startups code"),
+                DeckSource("ars", "Ars Technica", "https://feeds.arstechnica.com/arstechnica/index", "tech science"),
+                DeckSource("verge", "The Verge", "https://www.theverge.com/rss/index.xml", "tech gadgets"),
+                DeckSource("lobsters", "Lobsters", "https://lobste.rs/rss", "programming systems")
+            )
+        ),
+        Deck(
+            id = "science",
+            title = "Science & Curiosity",
+            kind = DeckKind.RSS,
+            category = "Science",
+            sources = mutableListOf(
+                DeckSource("nasa", "NASA News", "https://www.nasa.gov/rss/dyn/breaking_news.rss", "space science"),
+                DeckSource("quanta", "Quanta Magazine", "https://www.quantamagazine.org/feed/", "math physics biology"),
+                DeckSource("sciencedaily", "ScienceDaily", "https://www.sciencedaily.com/rss/all.xml", "research science")
+            )
+        ),
+        Deck(
+            id = "webcomics",
+            title = "Webcomics",
+            kind = DeckKind.RSS,
+            category = "Comics",
+            sources = mutableListOf(
+                DeckSource("xkcd", "xkcd", "https://xkcd.com/rss.xml", "comic humor science"),
+                DeckSource("smbc", "SMBC", "https://www.smbc-comics.com/comic/rss", "comic humor nerd")
+            )
+        )
+    )
+}

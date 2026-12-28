@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/nathancerny/BrowserToc/schemas/deck-v1.schema.json",
+  "title": "BrowserToc Deck v1",
+  "description": "Open, portable JSON deck format for BrowserToc RSS feeds, classic web games, and web decks.",
+  "type": "object",
+  "required": ["schema", "title", "kind", "items"],
+  "properties": {
+    "schema": {
+      "const": "browsertoc-deck-v1"
+    },
+    "id": {
+      "type": "string",
+      "description": "Optional stable identifier for the deck."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable deck name."
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["rss", "games", "web"],
+      "description": "Deck presentation mode: native RSS reader cards, classic web games deck, or general web deck."
+    },
+    "category": {
+      "type": "string",
+      "description": "Optional category label (e.g., Games, News, Tech, Science, Comics)."
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["title", "url"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://"
+          },
+          "tags": {
+            "type": "string",
+            "description": "Optional space-separated keywords for filtering."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": true
+}

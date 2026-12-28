@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.BrowserToc" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/bt_cyan</item>
+        <item name="colorOnPrimary">@color/bt_text_primary</item>
+        <item name="colorSecondary">@color/bt_indigo</item>
+        <item name="android:windowBackground">@color/bt_bg</item>
+        <item name="android:statusBarColor">@color/bt_bg_deep</item>
+        <item name="android:navigationBarColor">@color/bt_bg_deep</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Theme.BrowserToc.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.BrowserToc.BottomSheet</item>
+        <item name="android:navigationBarColor">@color/bt_bg</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+    </style>
+
+    <style name="Widget.BrowserToc.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/bt_bg</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.BrowserToc.BottomSheet</item>
+    </style>
+
+    <style name="ShapeAppearance.BrowserToc.BottomSheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">24dp</item>
+        <item name="cornerSizeTopRight">24dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+</resources>

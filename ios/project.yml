@@ -1,0 +1,30 @@
+name: BrowserToc
+options:
+  bundleIdPrefix: com.browsertoc
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  BrowserToc:
+    type: application
+    platform: iOS
+    sources:
+      - path: BrowserToc
+    info:
+      path: BrowserToc/Info.plist
+    settings:
+      base:
+        PRODUCT_NAME: BrowserToc
+        PRODUCT_BUNDLE_IDENTIFIER: com.browsertoc.app
+        INFOPLIST_FILE: BrowserToc/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Manual
+        ENABLE_BITCODE: NO

@@ -1,0 +1,1 @@
+# BrowserToc clean ProGuard rules

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle card-stack silhouette behind letter B -->
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M34,30h40c3.3,0 6,2.7 6,6v36c0,3.3 -2.7,6 -6,6H34c-3.3,0 -6,-2.7 -6,-6V36c0,-3.3 2.7,-6 6,-6z" />
+    <!-- Crisp geometric B mark -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M42,35h15.5c5.8,0 10.2,3.4 10.2,8.8 0,3.7 -2.1,6.5 -5.3,7.7 4,1.1 6.6,4.2 6.6,8.5 0,5.9 -4.8,9.8 -11.3,9.8H42V35zM49.5,41.4v7.7h7.1c2.5,0 4,-1.5 4,-3.8 0,-2.4 -1.5,-3.9 -4,-3.9h-7.1zM49.5,55.1v8.4h7.9c2.9,0 4.6,-1.6 4.6,-4.2 0,-2.6 -1.7,-4.2 -4.6,-4.2h-7.9z" />
+</vector>
