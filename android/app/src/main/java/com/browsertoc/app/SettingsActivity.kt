@@ -43,6 +43,19 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    private val updatedDomains = linkedSetOf<String>()
+    private val loginsLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        val domains = res.data?.getStringArrayListExtra(LoginsActivity.EXTRA_UPDATED_DOMAINS)
+        if (!domains.isNullOrEmpty()) {
+            updatedDomains.addAll(domains)
+            setResult(RESULT_OK, Intent().putStringArrayListExtra(EXTRA_UPDATED_DOMAINS, ArrayList(updatedDomains)))
+        }
+        updateLoginsSummary()
+        updateChessStatusBadge()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
@@ -63,11 +76,18 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        updateLoginsSummary()
         updateChessStatusBadge()
     }
 
     private fun bindAll() {
         val s = store.settings
+
+        // App Logins summary + launcher
+        updateLoginsSummary()
+        binding.btnManageLogins.setOnClickListener {
+            loginsLauncher.launch(Intent(this, LoginsActivity::class.java))
+        }
 
         // Scroll mode (Endless vs Selected Only)
         val scrollBtns = listOf(binding.btnScrollEndless, binding.btnScrollSelectedOnly)
@@ -147,8 +167,12 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         binding.btnSignInChess.setOnClickListener {
-            setResult(RESULT_OK, Intent().putExtra(EXTRA_OPEN_URL, "https://www.chess.com/login"))
-            finish()
+            loginsLauncher.launch(
+                Intent(this, LoginWebViewActivity::class.java)
+                    .putExtra(LoginWebViewActivity.EXTRA_SITE_NAME, "Chess.com")
+                    .putExtra(LoginWebViewActivity.EXTRA_DOMAIN, "chess.com")
+                    .putExtra(LoginWebViewActivity.EXTRA_LOGIN_URL, "https://www.chess.com/login")
+            )
         }
 
         // Controls & Gestures
@@ -241,6 +265,15 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateLoginsSummary() {
+        val accounts = SiteAccounts.listForSelectedApps(store.decks)
+        val signedIn = accounts.count { it.hasCookies }
+        binding.txtSettingsLoginsSummary.text = "$signedIn / ${accounts.size} signed in"
+        binding.txtSettingsLoginsSummary.setTextColor(
+            ContextCompat.getColor(this, if (signedIn > 0) R.color.bt_emerald_text else R.color.bt_text_secondary)
+        )
+    }
+
     private fun updateChessStatusBadge() {
         val loggedIn = SiteAccounts.isChessComLoggedIn()
         binding.txtChessLoginStatus.text = if (loggedIn) "Signed in ✓" else "Not signed in"
@@ -280,5 +313,6 @@ class SettingsActivity : AppCompatActivity() {
         const val EXTRA_UA_CHANGED = "ua_changed"
         const val EXTRA_DECK_CHANGED = "deck_changed"
         const val EXTRA_OPEN_URL = "open_url"
+        const val EXTRA_UPDATED_DOMAINS = "updated_domains"
     }
 }

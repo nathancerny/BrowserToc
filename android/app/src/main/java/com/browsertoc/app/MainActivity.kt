@@ -85,6 +85,10 @@ class MainActivity : AppCompatActivity() {
         if (data?.getBooleanExtra(SettingsActivity.EXTRA_DECK_CHANGED, false) == true) {
             loadActiveDeck(forceRefresh = true)
         }
+        val updatedDomains = data?.getStringArrayListExtra(SettingsActivity.EXTRA_UPDATED_DOMAINS)
+        if (!updatedDomains.isNullOrEmpty()) {
+            updatedDomains.forEach { webManager.reloadDomain(it) }
+        }
         val openUrl = data?.getStringExtra(SettingsActivity.EXTRA_OPEN_URL)
         if (!openUrl.isNullOrBlank()) {
             injectedSource = null

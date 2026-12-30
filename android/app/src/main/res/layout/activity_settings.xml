@@ -40,7 +40,7 @@
             android:background="@drawable/bg_glass_pill"
             android:paddingHorizontal="10dp"
             android:paddingVertical="4dp"
-            android:text="v1.1.2"
+            android:text="v1.1.3"
             android:textColor="@color/bt_text_secondary"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -57,6 +57,73 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="16dp">
+
+            <!-- SECTION 0: App Logins -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="APP LOGINS"
+                android:textColor="@color/bt_cyan"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="18dp"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Saved site accounts"
+                        android:textColor="@color/bt_text_primary"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/txtSettingsLoginsSummary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_glass_pill"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="3dp"
+                        android:text="0 / 0 signed in"
+                        android:textColor="@color/bt_text_secondary"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Sign in to NYT Games, Clues by Sam, Chess.com, and any other site you picked. Logins persist across all matching games."
+                    android:textColor="@color/bt_text_secondary"
+                    android:textSize="11.5sp" />
+
+                <TextView
+                    android:id="@+id/btnManageLogins"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_btn_primary_rounded"
+                    android:gravity="center"
+                    android:text="Manage App Logins"
+                    android:textColor="@color/bt_text_primary"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <!-- SECTION 1: Game Flow & Scroll Mode -->
             <TextView
