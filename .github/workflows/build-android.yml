@@ -52,16 +52,12 @@ jobs:
           CODE=$(grep -E 'versionCode\s*=' android/app/build.gradle.kts | sed -E 's/[^0-9]*([0-9]+).*/\1/')
           TAG="v${VERSION}"
           echo "Publishing release ${TAG} (versionCode ${CODE})"
+          NOTES="Direct download for **BrowserToc Android ${TAG}** (\`versionCode ${CODE}\`)."$'\n\n'"### Install (Android / Chromebook Linux)"$'\n'"\`\`\`bash"$'\n'"adb install -r /mnt/chromeos/MyFiles/Downloads/BrowserToc.apk"$'\n'"\`\`\`"
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" BrowserToc.apk --clobber
           else
             gh release create "${TAG}" BrowserToc.apk \
               --title "BrowserToc ${TAG} (Android APK)" \
-              --notes "Direct download for **BrowserToc Android ${TAG}** (\`versionCode ${CODE}\`).
-
-### Install (Android / Chromebook Linux)
-\`\`\`bash
-adb install -r /mnt/chromeos/MyFiles/Downloads/BrowserToc.apk
-\`\`\`" \
+              --notes "${NOTES}" \
               --latest
           fi
