@@ -537,7 +537,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun pickEndlessBonusGame(existingUrls: Set<String>): DeckSource? {
-        val extras = StarterDecks.gameCatalog.filter { !existingUrls.contains(it.url.lowercase()) }
+        val extras = StarterDecks.gameCatalog
+            .flatMap { StarterDecks.expandOnboardingSource(it) }
+            .distinctBy { it.url.lowercase() }
+            .filter { !existingUrls.contains(it.url.lowercase()) }
         if (extras.isEmpty()) return null
         val pick = extras[endlessCursor % extras.size]
         endlessCursor += 1

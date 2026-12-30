@@ -56,11 +56,13 @@ class OnboardingActivity : AppCompatActivity() {
             binding.btnCloseOnboarding.setOnClickListener { finish() }
         }
 
-        // Load catalog + any custom games already saved in My Games
+        // Load catalog + any custom games already saved in My Games (excluding expanded pack items)
         availableSites.addAll(StarterDecks.gameCatalog)
+        val packUrls = StarterDecks.nytGamesPack.map { it.url.lowercase() }.toSet()
         val existingMyGames = store.decks.firstOrNull { it.id == DeckStore.MY_GAMES_DECK_ID }?.sources.orEmpty()
         for (src in existingMyGames) {
-            if (availableSites.none { it.url.equals(src.url, ignoreCase = true) }) {
+            val u = src.url.lowercase()
+            if (!packUrls.contains(u) && availableSites.none { it.url.equals(src.url, ignoreCase = true) }) {
                 availableSites.add(src)
             }
         }

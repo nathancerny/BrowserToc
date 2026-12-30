@@ -61,6 +61,23 @@ class DeckStore(context: Context) {
             parseDecks(rawDecks).ifEmpty { StarterDecks.defaultDecks() }
         }
 
+        // Auto-migrate any saved single NYT Games hub link into individual swipeable NYT game cards
+        var migrated = false
+        for (i in decks.indices) {
+            val d = decks[i]
+            if (d.sources.any { it.url.trimEnd('/').equals("https://www.nytimes.com/games", ignoreCase = true) }) {
+                val expanded = d.sources
+                    .flatMap { StarterDecks.expandOnboardingSource(it) }
+                    .distinctBy { it.url.lowercase() }
+                    .toMutableList()
+                decks[i] = d.copy(sources = expanded)
+                migrated = true
+            }
+        }
+        if (migrated) {
+            saveDecks()
+        }
+
         activeDeckId = prefs.getString(KEY_ACTIVE_DECK, decks.firstOrNull()?.id ?: "") ?: ""
         if (decks.none { it.id == activeDeckId }) {
             activeDeckId = decks.firstOrNull()?.id ?: ""
@@ -318,14 +335,19 @@ class DeckStore(context: Context) {
         endlessScrolling: Boolean,
         chessComUsername: String
     ) {
-        val cleanSources = selectedSources.distinctBy { it.url.lowercase() }.toMutableList()
+        val selectedIds = selectedSources.map { it.id }.toSet()
+        val expanded = selectedSources
+            .flatMap { StarterDecks.expandOnboardingSource(it) }
+            .distinctBy { it.url.lowercase() }
+            .toMutableList()
+
         val myGamesIdx = decks.indexOfFirst { it.id == MY_GAMES_DECK_ID }
         if (myGamesIdx >= 0) {
             decks[myGamesIdx] = decks[myGamesIdx].copy(
                 title = "My Games",
                 kind = DeckKind.GAMES,
                 category = "Play",
-                sources = cleanSources
+                sources = expanded
             )
         } else {
             decks.add(
@@ -335,14 +357,13 @@ class DeckStore(context: Context) {
                     title = "My Games",
                     kind = DeckKind.GAMES,
                     category = "Play",
-                    sources = cleanSources
+                    sources = expanded
                 )
             )
         }
         activeDeckId = MY_GAMES_DECK_ID
         saveDecks()
 
-        val selectedIds = cleanSources.map { it.id }.toSet()
         updateSettings {
             it.copy(
                 onboardingCompleted = true,

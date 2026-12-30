@@ -78,10 +78,34 @@ data class ChessDailyGame(
 object StarterDecks {
 
     /**
+     * Individual NYT daily games expanded whenever the user selects "NYT Games" in onboarding.
+     */
+    val nytGamesPack: List<DeckSource> = listOf(
+        DeckSource("nyt-wordle", "NYT Wordle", "https://www.nytimes.com/games/wordle/index.html", "Daily 5-letter word"),
+        DeckSource("nyt-connections", "NYT Connections", "https://www.nytimes.com/games/connections", "Word groups"),
+        DeckSource("nyt-strands", "NYT Strands", "https://www.nytimes.com/games/strands", "Theme word search"),
+        DeckSource("nyt-mini", "NYT Mini Crossword", "https://www.nytimes.com/crosswords/game/mini", "Quick daily crossword"),
+        DeckSource("nyt-pips", "NYT Pips", "https://www.nytimes.com/games/pips", "Domino logic grid"),
+        DeckSource("nyt-spellingbee", "NYT Spelling Bee", "https://www.nytimes.com/puzzles/spelling-bee", "Letters & pangram"),
+        DeckSource("nyt-letterboxed", "NYT Letter Boxed", "https://www.nytimes.com/puzzles/letter-boxed", "Word square"),
+        DeckSource("nyt-tiles", "NYT Tiles", "https://www.nytimes.com/puzzles/tiles", "Pattern matching"),
+        DeckSource("nyt-sudoku", "NYT Sudoku", "https://www.nytimes.com/puzzles/sudoku", "Daily 9×9 grid"),
+        DeckSource("nyt-crossword", "NYT Crossword", "https://www.nytimes.com/crosswords/game/daily", "Full daily crossword")
+    )
+
+    fun expandOnboardingSource(src: DeckSource): List<DeckSource> {
+        return if (src.id == "g-nyt-games" || src.url.trimEnd('/').equals("https://www.nytimes.com/games", ignoreCase = true)) {
+            nytGamesPack
+        } else {
+            listOf(src)
+        }
+    }
+
+    /**
      * Catalog of selectable game sites shown during onboarding and quick-add.
      */
     val gameCatalog: List<DeckSource> = listOf(
-        DeckSource("g-nyt-games", "NYT Games", "https://www.nytimes.com/games", "Daily word & logic games"),
+        DeckSource("g-nyt-games", "NYT Games (all 10 games)", "https://www.nytimes.com/games", "Wordle, Connections, Strands, Mini, Pips & more"),
         DeckSource("g-cluesbysam", "Clues by Sam", "https://cluesbysam.com/", "Daily logic deduction"),
         DeckSource("g-2048", "2048", "https://play2048.co/", "Math tile slide"),
         DeckSource("g-minesweeper", "Minesweeper", "https://minesweeperonline.com/", "Classic logic grid"),
