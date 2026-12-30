@@ -14,16 +14,22 @@ import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.browsertoc.app.data.ChessComRepository
+import com.browsertoc.app.data.ChessDailyGame
 import com.browsertoc.app.data.ControlsMode
 import com.browsertoc.app.data.ControlsSide
 import com.browsertoc.app.data.DeckKind
+import com.browsertoc.app.data.DeckSource
 import com.browsertoc.app.data.DeckStore
 import com.browsertoc.app.data.FeedArticle
 import com.browsertoc.app.data.RssRepository
+import com.browsertoc.app.data.SiteAccounts
+import com.browsertoc.app.data.StarterDecks
 import com.browsertoc.app.databinding.ActivityMainBinding
 import com.browsertoc.app.ui.HubBottomSheet
 import com.browsertoc.app.ui.ReaderCardView
@@ -36,6 +42,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var store: DeckStore
     private lateinit var rssRepo: RssRepository
+    private val chessRepo = ChessComRepository()
     private lateinit var webManager: WebViewManager
     private lateinit var readerView: ReaderCardView
 
@@ -47,9 +54,46 @@ class MainActivity : AppCompatActivity() {
     private var activeItemIndex = 0
     private var liveWebOverride = false
     private var adHocUrl: String? = null
+    private var injectedSource: DeckSource? = null
+    private var injectedLabel: String? = null
+    private var lastSwipeWasInjected = false
+    private var endlessCursor = 0
     private var controlsExpanded = false
     private var safeTop = 0
     private var safeBottom = 0
+
+    private val onboardingLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        store.reload()
+        applySettingsToUi()
+        if (res.resultCode == RESULT_OK) {
+            loadActiveDeck(forceRefresh = true)
+            refreshChessDailyGames(force = true)
+        }
+    }
+
+    private val settingsLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        val data = res.data
+        store.reload()
+        applySettingsToUi()
+        if (data?.getBooleanExtra(SettingsActivity.EXTRA_UA_CHANGED, false) == true) {
+            webManager.applyUaAll()
+        }
+        if (data?.getBooleanExtra(SettingsActivity.EXTRA_DECK_CHANGED, false) == true) {
+            loadActiveDeck(forceRefresh = true)
+        }
+        val openUrl = data?.getStringExtra(SettingsActivity.EXTRA_OPEN_URL)
+        if (!openUrl.isNullOrBlank()) {
+            injectedSource = null
+            injectedLabel = null
+            adHocUrl = openUrl
+            showCurrentItem(0)
+        }
+        refreshChessDailyGames(force = true)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,6 +144,9 @@ class MainActivity : AppCompatActivity() {
                     if (key == activeWebKey()) {
                         store.recordHistory(title, url, store.activeDeck.title)
                     }
+                    if (SiteAccounts.matchesDomain(url, "chess.com")) {
+                        refreshChessDailyGames(force = true)
+                    }
                 }
             }
         )
@@ -112,11 +159,16 @@ class MainActivity : AppCompatActivity() {
 
         applySettingsToUi()
         loadActiveDeck(forceRefresh = true)
+        refreshChessDailyGames(force = false)
         binding.rootLayout.post {
             positionBubble(animate = false)
             updateRestControls()
         }
-        maybeShowHint()
+        if (!store.settings.onboardingCompleted) {
+            onboardingLauncher.launch(Intent(this, OnboardingActivity::class.java))
+        } else {
+            maybeShowHint()
+        }
     }
 
     private fun setupInsets() {
@@ -317,6 +369,18 @@ class MainActivity : AppCompatActivity() {
             override fun handleOnBackPressed() {
                 if (controlsExpanded) { collapseControls(false); return }
                 if (adHocUrl != null) { adHocUrl = null; showCurrentItem(0); return }
+                if (injectedSource != null) {
+                    val key = activeWebKey()
+                    if (key != null && webManager.peek(key)?.webView?.canGoBack() == true) {
+                        webManager.peek(key)?.webView?.goBack()
+                        return
+                    }
+                    injectedSource = null
+                    injectedLabel = null
+                    lastSwipeWasInjected = false
+                    showCurrentItem(0)
+                    return
+                }
                 if (liveWebOverride && store.activeDeck.kind == DeckKind.RSS) {
                     val key = activeWebKey()
                     if (key != null && webManager.peek(key)?.webView?.canGoBack() == true) {
@@ -340,6 +404,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadActiveDeck(forceRefresh: Boolean) {
         adHocUrl = null
+        injectedSource = null
+        injectedLabel = null
+        lastSwipeWasInjected = false
         liveWebOverride = false
         activeItemIndex = 0
         val deck = store.activeDeck
@@ -388,10 +455,73 @@ class MainActivity : AppCompatActivity() {
         updateUiLabels()
     }
 
+    private fun refreshChessDailyGames(force: Boolean) {
+        val user = store.settings.chessComUsername
+        if (!store.settings.chessComAutoInject || user.isBlank()) return
+        if (!SiteAccounts.isChessComLoggedIn()) return
+        rssExecutor.execute {
+            chessRepo.fetchDailyGames(user, force = force)
+        }
+    }
+
     private fun navigateBy(offset: Int) {
         adHocUrl = null
+        val deck = store.activeDeck
         val count = currentCount()
         if (count <= 0) return
+
+        // On forward scroll inside a Games/Web deck, inject the next active Chess.com multi-day game
+        // whenever the user is logged into Chess.com and has daily games available.
+        if (offset > 0 && deck.kind != DeckKind.RSS &&
+            store.settings.chessComAutoInject &&
+            store.settings.chessComUsername.isNotBlank() &&
+            SiteAccounts.isChessComLoggedIn() &&
+            !lastSwipeWasInjected
+        ) {
+            val nextDaily: ChessDailyGame? = chessRepo.nextGameToInject(currentItemUrl())
+            if (nextDaily != null) {
+                injectedSource = DeckSource(
+                    id = "chess-daily-${nextDaily.id}",
+                    title = nextDaily.displayTitle(),
+                    url = nextDaily.url
+                )
+                injectedLabel = nextDaily.displayTitle()
+                lastSwipeWasInjected = true
+                liveWebOverride = false
+                showCurrentItem(offset)
+                flashTopPill()
+                refreshChessDailyGames(force = false)
+                return
+            }
+        }
+
+        // Stepping back/forward off an injected card returns cleanly to the deck sequence
+        if (injectedSource != null) {
+            injectedSource = null
+            injectedLabel = null
+            if (offset < 0) {
+                lastSwipeWasInjected = false
+                showCurrentItem(offset)
+                flashTopPill()
+                return
+            }
+        }
+        lastSwipeWasInjected = false
+
+        val wrappedPastEnd = offset > 0 && deck.kind != DeckKind.RSS && activeItemIndex == count - 1
+        if (wrappedPastEnd && store.settings.endlessScrolling) {
+            val bonus = pickEndlessBonusGame(deck.sources.map { it.url.lowercase() }.toSet())
+            if (bonus != null) {
+                injectedSource = bonus
+                injectedLabel = "Discover • ${bonus.title}"
+                lastSwipeWasInjected = true
+                liveWebOverride = false
+                showCurrentItem(offset)
+                flashTopPill()
+                return
+            }
+        }
+
         var next = ((activeItemIndex + offset) % count + count) % count
         if (store.settings.skipReadItems && count > 1) {
             var guard = 0
@@ -406,6 +536,14 @@ class MainActivity : AppCompatActivity() {
         flashTopPill()
     }
 
+    private fun pickEndlessBonusGame(existingUrls: Set<String>): DeckSource? {
+        val extras = StarterDecks.gameCatalog.filter { !existingUrls.contains(it.url.lowercase()) }
+        if (extras.isEmpty()) return null
+        val pick = extras[endlessCursor % extras.size]
+        endlessCursor += 1
+        return pick
+    }
+
     private fun showCurrentItem(animatedOffset: Int) {
         binding.errorCard.visibility = View.GONE
         val adHoc = adHocUrl
@@ -415,6 +553,18 @@ class MainActivity : AppCompatActivity() {
             binding.stageView.showView(e.webView, animatedOffset)
             webManager.pauseAllExcept("adhoc")
             updateProgress(e.progress)
+            updateUiLabels()
+            return
+        }
+
+        val injected = injectedSource
+        if (injected != null) {
+            val key = "inj-${injected.id}"
+            val e = webManager.getOrCreate(key, injected.url)
+            binding.stageView.showView(e.webView, animatedOffset)
+            webManager.pauseAllExcept(key)
+            updateProgress(e.progress)
+            updateError(e.isLoading, e.error)
             updateUiLabels()
             return
         }
@@ -456,7 +606,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateUiLabels() {
         val count = currentCount()
-        val pos = if (count > 0) "${activeItemIndex + 1}/$count" else "0/0"
+        val pos = when {
+            injectedSource?.id?.startsWith("chess-daily-") == true -> "Daily"
+            injectedSource != null -> "∞"
+            count > 0 -> "${activeItemIndex + 1}/$count"
+            else -> "0/0"
+        }
         binding.txtTopTitle.text = currentItemTitle()
         binding.txtTopMeta.text = pos
         binding.txtCounter.text = pos
@@ -467,7 +622,7 @@ class MainActivity : AppCompatActivity() {
         binding.bubbleDoneDot.visibility = if (isDone) View.VISIBLE else View.GONE
         binding.btnDone.setBackgroundResource(if (isDone) R.drawable.bg_side_btn_done else R.drawable.bg_side_btn)
 
-        binding.btnToggleMode.visibility = if (store.activeDeck.kind == DeckKind.RSS && adHocUrl == null) View.VISIBLE else View.GONE
+        binding.btnToggleMode.visibility = if (store.activeDeck.kind == DeckKind.RSS && adHocUrl == null && injectedSource == null) View.VISIBLE else View.GONE
         binding.btnToggleMode.setImageResource(if (liveWebOverride) R.drawable.ic_book_open else R.drawable.ic_open_external)
 
         binding.btnNext.setImageResource(if (store.settings.swipeDownForNext) R.drawable.ic_arrow_down else R.drawable.ic_arrow_up)
@@ -475,10 +630,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun currentCount(): Int = if (store.activeDeck.kind == DeckKind.RSS) articles.size else store.activeDeck.sources.size
-    private fun currentItemId(): String? = if (adHocUrl != null) adHocUrl else if (store.activeDeck.kind == DeckKind.RSS) articles.getOrNull(activeItemIndex)?.id else store.activeDeck.sources.getOrNull(activeItemIndex)?.id
-    private fun currentItemUrl(): String? = adHocUrl ?: if (store.activeDeck.kind == DeckKind.RSS) articles.getOrNull(activeItemIndex)?.link else store.activeDeck.sources.getOrNull(activeItemIndex)?.url
-    private fun currentItemTitle(): String = if (adHocUrl != null) "Web Page" else if (store.activeDeck.kind == DeckKind.RSS) articles.getOrNull(activeItemIndex)?.sourceTitle ?: store.activeDeck.title else store.activeDeck.sources.getOrNull(activeItemIndex)?.title ?: store.activeDeck.title
-    private fun activeWebKey(): String? = if (adHocUrl != null) "adhoc" else if (store.activeDeck.kind == DeckKind.RSS && liveWebOverride) articles.getOrNull(activeItemIndex)?.let { "art-${it.id.hashCode()}" } else if (store.activeDeck.kind != DeckKind.RSS) store.activeDeck.sources.getOrNull(activeItemIndex)?.let { "src-${it.id}" } else null
+    private fun currentItemId(): String? = adHocUrl ?: injectedSource?.id ?: if (store.activeDeck.kind == DeckKind.RSS) articles.getOrNull(activeItemIndex)?.id else store.activeDeck.sources.getOrNull(activeItemIndex)?.id
+    private fun currentItemUrl(): String? = adHocUrl ?: injectedSource?.url ?: if (store.activeDeck.kind == DeckKind.RSS) articles.getOrNull(activeItemIndex)?.link else store.activeDeck.sources.getOrNull(activeItemIndex)?.url
+    private fun currentItemTitle(): String = if (adHocUrl != null) "Web Page" else injectedLabel ?: injectedSource?.title ?: if (store.activeDeck.kind == DeckKind.RSS) articles.getOrNull(activeItemIndex)?.sourceTitle ?: store.activeDeck.title else store.activeDeck.sources.getOrNull(activeItemIndex)?.title ?: store.activeDeck.title
+    private fun activeWebKey(): String? = if (adHocUrl != null) "adhoc" else injectedSource?.let { "inj-${it.id}" } ?: if (store.activeDeck.kind == DeckKind.RSS && liveWebOverride) articles.getOrNull(activeItemIndex)?.let { "art-${it.id.hashCode()}" } else if (store.activeDeck.kind != DeckKind.RSS) store.activeDeck.sources.getOrNull(activeItemIndex)?.let { "src-${it.id}" } else null
     private fun isItemDoneAt(idx: Int): Boolean = if (store.activeDeck.kind == DeckKind.RSS) articles.getOrNull(idx)?.let { store.isDone(it.id) } == true else store.activeDeck.sources.getOrNull(idx)?.let { store.isDone(it.id) } == true
 
     private fun expandControls() {
@@ -591,9 +746,16 @@ class MainActivity : AppCompatActivity() {
             store = store,
             currentUrl = currentItemUrl().orEmpty(),
             onSelectDeck = { loadActiveDeck(forceRefresh = true) },
-            onOpenUrl = { url -> adHocUrl = url; showCurrentItem(0) },
+            onOpenUrl = { url ->
+                injectedSource = null
+                injectedLabel = null
+                adHocUrl = url
+                showCurrentItem(0)
+            },
             onRefreshDeck = { loadActiveDeck(forceRefresh = true) },
-            onSettingsChanged = { ua -> applySettingsToUi(); if (ua) webManager.applyUaAll() },
+            onOpenSettings = {
+                settingsLauncher.launch(Intent(this, SettingsActivity::class.java))
+            },
             onAccountCleared = { domain -> webManager.reloadDomain(domain) }
         ).show(supportFragmentManager, "bt_hub")
     }
@@ -605,7 +767,13 @@ class MainActivity : AppCompatActivity() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     override fun onPause() { super.onPause(); webManager.onPause() }
-    override fun onResume() { super.onResume(); webManager.onResume(activeWebKey()) }
+    override fun onResume() {
+        super.onResume()
+        store.reload()
+        applySettingsToUi()
+        webManager.onResume(activeWebKey())
+        refreshChessDailyGames(force = false)
+    }
     override fun onDestroy() {
         rssExecutor.shutdownNow()
         autoCollapseRunnable?.let { handler.removeCallbacks(it) }

@@ -54,13 +54,53 @@ data class BrowserSettings(
     val desktopUserAgent: Boolean = false,
     val bubbleRightEdge: Boolean = true,
     val bubbleYFraction: Float = 0.24f,
-    val showHintSeen: Boolean = false
+    val showHintSeen: Boolean = false,
+    val onboardingCompleted: Boolean = false,
+    val endlessScrolling: Boolean = true,
+    val selectedGameIds: Set<String> = emptySet(),
+    val chessComUsername: String = "",
+    val chessComAutoInject: Boolean = true
 )
+
+data class ChessDailyGame(
+    val id: String,
+    val url: String,
+    val opponent: String,
+    val moveByEpochSec: Long,
+    val isYourTurn: Boolean
+) {
+    fun displayTitle(): String {
+        val turnTag = if (isYourTurn) "Your turn" else "Daily"
+        return if (opponent.isNotBlank()) "Chess.com vs $opponent ($turnTag)" else "Chess.com Daily ($turnTag)"
+    }
+}
 
 object StarterDecks {
 
+    /**
+     * Catalog of selectable game sites shown during onboarding and quick-add.
+     */
+    val gameCatalog: List<DeckSource> = listOf(
+        DeckSource("g-2048", "2048", "https://play2048.co/", "Math tile slide"),
+        DeckSource("g-minesweeper", "Minesweeper", "https://minesweeperonline.com/", "Classic logic grid"),
+        DeckSource("g-nonograms", "Nonograms", "https://www.puzzle-nonograms.com/", "Picross picture logic"),
+        DeckSource("g-starbattle", "Star Battle", "https://www.puzzle-star-battle.com/", "Region logic puzzle"),
+        DeckSource("g-slitherlink", "Slitherlink", "https://www.puzzle-loop.com/", "Loop logic grid"),
+        DeckSource("g-sudoku", "Daily Sudoku", "https://www.puzzle-sudoku.com/", "9×9 number grid"),
+        DeckSource("g-guardian-quick", "Quick Crossword", "https://www.theguardian.com/crosswords/series/quick", "Daily crossword"),
+        DeckSource("g-chesscom", "Chess.com", "https://www.chess.com/play/online", "Daily & live chess"),
+        DeckSource("g-lichess", "Lichess", "https://lichess.org/training", "Open chess & puzzles")
+    )
+
     // All starter feeds and URLs are live HTTP 200 neutral open-web sources (zero trademarked wrappers)
     fun defaultDecks(): MutableList<Deck> = mutableListOf(
+        Deck(
+            id = "classic-web-games",
+            title = "Classic Web Games",
+            kind = DeckKind.GAMES,
+            category = "Play",
+            sources = gameCatalog.filter { it.id != "g-chesscom" && it.id != "g-lichess" }.toMutableList()
+        ),
         Deck(
             id = "games-rss",
             title = "Games & Puzzles Feed",
@@ -75,21 +115,6 @@ object StarterDecks {
                 DeckSource("eurogamer", "Eurogamer", "https://www.eurogamer.net/feed", "gaming news reviews"),
                 DeckSource("polygon", "Polygon", "https://www.polygon.com/rss/index.xml", "games culture"),
                 DeckSource("kotaku", "Kotaku", "https://kotaku.com/rss", "games news")
-            )
-        ),
-        Deck(
-            id = "classic-web-games",
-            title = "Classic Web Games",
-            kind = DeckKind.GAMES,
-            category = "Play",
-            sources = mutableListOf(
-                DeckSource("g-2048", "2048", "https://play2048.co/", "math tile slide"),
-                DeckSource("g-minesweeper", "Minesweeper", "https://minesweeperonline.com/", "classic logic grid"),
-                DeckSource("g-nonograms", "Nonograms", "https://www.puzzle-nonograms.com/", "picross logic grid"),
-                DeckSource("g-starbattle", "Star Battle", "https://www.puzzle-star-battle.com/", "logic regions grid"),
-                DeckSource("g-slitherlink", "Slitherlink", "https://www.puzzle-loop.com/", "loop logic grid"),
-                DeckSource("g-sudoku", "Daily Sudoku", "https://www.puzzle-sudoku.com/", "numbers logic 9x9"),
-                DeckSource("g-guardian-quick", "Quick Crossword", "https://www.theguardian.com/crosswords/series/quick", "crossword words")
             )
         ),
         Deck(

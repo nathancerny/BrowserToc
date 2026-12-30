@@ -18,11 +18,8 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.browsertoc.app.R
-import com.browsertoc.app.data.ControlsMode
-import com.browsertoc.app.data.Deck
 import com.browsertoc.app.data.DeckKind
 import com.browsertoc.app.data.DeckStore
-import com.browsertoc.app.data.ReaderTheme
 import com.browsertoc.app.data.SiteAccounts
 import com.browsertoc.app.databinding.BottomSheetHubBinding
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -35,7 +32,7 @@ class HubBottomSheet(
     private val onSelectDeck: (deckId: String) -> Unit,
     private val onOpenUrl: (url: String) -> Unit,
     private val onRefreshDeck: () -> Unit,
-    private val onSettingsChanged: (uaChanged: Boolean) -> Unit,
+    private val onOpenSettings: () -> Unit,
     private val onAccountCleared: (domain: String) -> Unit
 ) : BottomSheetDialogFragment() {
 
@@ -68,7 +65,6 @@ class HubBottomSheet(
         setupDecksTab()
         setupSourcesTab()
         setupSavedTab()
-        setupSettingsTab()
     }
 
     private fun refreshHeader() {
@@ -121,9 +117,8 @@ class HubBottomSheet(
             binding.sectionDecks.visibility = if (idx == 0) View.VISIBLE else View.GONE
             binding.sectionSources.visibility = if (idx == 1) View.VISIBLE else View.GONE
             binding.sectionSaved.visibility = if (idx == 2) View.VISIBLE else View.GONE
-            binding.sectionSettings.visibility = if (idx == 3) View.VISIBLE else View.GONE
 
-            val tabs = listOf(binding.tabDecks, binding.tabSources, binding.tabSaved, binding.tabSettings)
+            val tabs = listOf(binding.tabDecks, binding.tabSources, binding.tabSaved)
             tabs.forEachIndexed { i, tv ->
                 if (i == idx) {
                     tv.setBackgroundResource(R.drawable.bg_btn_primary_rounded)
@@ -140,7 +135,10 @@ class HubBottomSheet(
         binding.tabDecks.setOnClickListener { select(0) }
         binding.tabSources.setOnClickListener { select(1) }
         binding.tabSaved.setOnClickListener { select(2) }
-        binding.tabSettings.setOnClickListener { select(3) }
+        binding.tabSettings.setOnClickListener {
+            dismiss()
+            onOpenSettings()
+        }
     }
 
     private fun setupDecksTab() {
@@ -327,71 +325,6 @@ class HubBottomSheet(
         val title: TextView = v.findViewById(R.id.txtSavedTitle)
         val meta: TextView = v.findViewById(R.id.txtSavedMeta)
         val action: TextView = v.findViewById(R.id.btnSavedAction)
-    }
-
-    private fun setupSettingsTab() {
-        val s = store.settings
-        fun styleTriple(buttons: List<TextView>, activeIdx: Int) {
-            buttons.forEachIndexed { i, tv ->
-                if (i == activeIdx) {
-                    tv.setBackgroundResource(R.drawable.bg_btn_primary_rounded)
-                    tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.bt_text_primary))
-                } else {
-                    tv.background = null
-                    tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.bt_text_secondary))
-                }
-            }
-        }
-
-        val themes = listOf(binding.btnThemeDark, binding.btnThemeLight, binding.btnThemeSepia)
-        styleTriple(themes, s.readerTheme.ordinal)
-        themes.forEachIndexed { i, tv ->
-            tv.setOnClickListener {
-                store.updateSettings { it.copy(readerTheme = ReaderTheme.values()[i]) }
-                styleTriple(themes, i)
-                onSettingsChanged(false)
-            }
-        }
-
-        val modes = listOf(binding.btnModeBubble, binding.btnModeRail, binding.btnModeGestures)
-        styleTriple(modes, s.controlsMode.ordinal)
-        modes.forEachIndexed { i, tv ->
-            tv.setOnClickListener {
-                store.updateSettings { it.copy(controlsMode = ControlsMode.values()[i]) }
-                styleTriple(modes, i)
-                onSettingsChanged(false)
-            }
-        }
-
-        binding.switchAutoCollapse.isChecked = s.autoCollapseControls
-        binding.switchSwipeDown.isChecked = s.swipeDownForNext
-        binding.switchTwoFinger.isChecked = s.twoFingerSwipe
-        binding.switchSkipRead.isChecked = s.skipReadItems
-        binding.switchDesktopUa.isChecked = s.desktopUserAgent
-
-        binding.switchAutoCollapse.setOnCheckedChangeListener { _, c ->
-            store.updateSettings { it.copy(autoCollapseControls = c) }; onSettingsChanged(false)
-        }
-        binding.switchSwipeDown.setOnCheckedChangeListener { _, c ->
-            store.updateSettings { it.copy(swipeDownForNext = c) }; onSettingsChanged(false)
-        }
-        binding.switchTwoFinger.setOnCheckedChangeListener { _, c ->
-            store.updateSettings { it.copy(twoFingerSwipe = c) }; onSettingsChanged(false)
-        }
-        binding.switchSkipRead.setOnCheckedChangeListener { _, c ->
-            store.updateSettings { it.copy(skipReadItems = c) }; onSettingsChanged(false)
-        }
-        binding.switchDesktopUa.setOnCheckedChangeListener { _, c ->
-            store.updateSettings { it.copy(desktopUserAgent = c) }; onSettingsChanged(true)
-        }
-
-        binding.btnRestoreDefaults.setOnClickListener {
-            store.restoreDefaults()
-            refreshHeader()
-            refreshDecks()
-            onSelectDeck(store.activeDeckId)
-            Toast.makeText(requireContext(), "Restored starter decks", Toast.LENGTH_SHORT).show()
-        }
     }
 
     private fun showNewDeckDialog() {

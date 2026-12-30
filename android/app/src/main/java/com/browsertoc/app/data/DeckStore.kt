@@ -42,6 +42,10 @@ class DeckStore(context: Context) {
         load()
     }
 
+    fun reload() {
+        load()
+    }
+
     val activeDeck: Deck
         get() = decks.firstOrNull { it.id == activeDeckId }
             ?: decks.firstOrNull()
@@ -89,7 +93,12 @@ class DeckStore(context: Context) {
             desktopUserAgent = prefs.getBoolean(KEY_DESKTOP_UA, false),
             bubbleRightEdge = prefs.getBoolean(KEY_BUBBLE_RIGHT, true),
             bubbleYFraction = prefs.getFloat(KEY_BUBBLE_Y, 0.24f).coerceIn(0.05f, 0.88f),
-            showHintSeen = prefs.getBoolean(KEY_HINT_SEEN, false)
+            showHintSeen = prefs.getBoolean(KEY_HINT_SEEN, false),
+            onboardingCompleted = prefs.getBoolean(KEY_ONBOARDING_DONE, false),
+            endlessScrolling = prefs.getBoolean(KEY_ENDLESS_SCROLL, true),
+            selectedGameIds = prefs.getStringSet(KEY_SELECTED_GAMES, emptySet())?.toSet() ?: emptySet(),
+            chessComUsername = prefs.getString(KEY_CHESS_USER, "") ?: "",
+            chessComAutoInject = prefs.getBoolean(KEY_CHESS_AUTO, true)
         )
 
         val today = todayKey()
@@ -300,6 +309,50 @@ class DeckStore(context: Context) {
         saveDecks()
     }
 
+    /**
+     * Saves the user's onboarding choices, creating or updating their "My Games" deck
+     * with strictly the selected sites and setting it as active.
+     */
+    fun applyOnboardingSelection(
+        selectedSources: List<DeckSource>,
+        endlessScrolling: Boolean,
+        chessComUsername: String
+    ) {
+        val cleanSources = selectedSources.distinctBy { it.url.lowercase() }.toMutableList()
+        val myGamesIdx = decks.indexOfFirst { it.id == MY_GAMES_DECK_ID }
+        if (myGamesIdx >= 0) {
+            decks[myGamesIdx] = decks[myGamesIdx].copy(
+                title = "My Games",
+                kind = DeckKind.GAMES,
+                category = "Play",
+                sources = cleanSources
+            )
+        } else {
+            decks.add(
+                0,
+                Deck(
+                    id = MY_GAMES_DECK_ID,
+                    title = "My Games",
+                    kind = DeckKind.GAMES,
+                    category = "Play",
+                    sources = cleanSources
+                )
+            )
+        }
+        activeDeckId = MY_GAMES_DECK_ID
+        saveDecks()
+
+        val selectedIds = cleanSources.map { it.id }.toSet()
+        updateSettings {
+            it.copy(
+                onboardingCompleted = true,
+                endlessScrolling = endlessScrolling,
+                selectedGameIds = selectedIds,
+                chessComUsername = chessComUsername.trim().removePrefix("@")
+            )
+        }
+    }
+
     fun updateSettings(transform: (BrowserSettings) -> BrowserSettings) {
         settings = transform(settings)
         prefs.edit()
@@ -317,6 +370,11 @@ class DeckStore(context: Context) {
             .putBoolean(KEY_BUBBLE_RIGHT, settings.bubbleRightEdge)
             .putFloat(KEY_BUBBLE_Y, settings.bubbleYFraction)
             .putBoolean(KEY_HINT_SEEN, settings.showHintSeen)
+            .putBoolean(KEY_ONBOARDING_DONE, settings.onboardingCompleted)
+            .putBoolean(KEY_ENDLESS_SCROLL, settings.endlessScrolling)
+            .putStringSet(KEY_SELECTED_GAMES, HashSet(settings.selectedGameIds))
+            .putString(KEY_CHESS_USER, settings.chessComUsername)
+            .putBoolean(KEY_CHESS_AUTO, settings.chessComAutoInject)
             .apply()
     }
 
@@ -430,6 +488,12 @@ class DeckStore(context: Context) {
         private const val KEY_BUBBLE_RIGHT = "bubble_right"
         private const val KEY_BUBBLE_Y = "bubble_y"
         private const val KEY_HINT_SEEN = "hint_seen"
+        private const val KEY_ONBOARDING_DONE = "onboarding_done"
+        private const val KEY_ENDLESS_SCROLL = "endless_scroll"
+        private const val KEY_SELECTED_GAMES = "selected_games"
+        private const val KEY_CHESS_USER = "chess_com_username"
+        private const val KEY_CHESS_AUTO = "chess_com_auto_inject"
+        const val MY_GAMES_DECK_ID = "my-games"
 
         fun normalizeUrl(raw: String): String? {
             var c = raw.trim()
