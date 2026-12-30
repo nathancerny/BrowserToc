@@ -44,9 +44,12 @@ See [`schemas/deck-v1.schema.json`](schemas/deck-v1.schema.json) for the full sc
 }
 ```
 
-## Building
+## Building & Downloads
 
 ### Android
+- **Latest APK (direct download):** https://github.com/nathancerny/BrowserToc/releases/latest/download/BrowserToc.apk
+- **All releases:** https://github.com/nathancerny/BrowserToc/releases
+
 ```bash
 cd android
 gradle assembleDebug
