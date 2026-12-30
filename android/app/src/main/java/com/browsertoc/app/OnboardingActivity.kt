@@ -69,7 +69,7 @@ class OnboardingActivity : AppCompatActivity() {
             selectedIds.addAll(store.settings.selectedGameIds)
         } else {
             // Sensible initial picks so the user can just tap Start Playing or toggle sites
-            selectedIds.addAll(listOf("g-2048", "g-minesweeper", "g-sudoku", "g-chesscom"))
+            selectedIds.addAll(listOf("g-nyt-games", "g-cluesbysam", "g-2048", "g-minesweeper", "g-sudoku", "g-chesscom"))
         }
 
         endlessScrolling = store.settings.endlessScrolling

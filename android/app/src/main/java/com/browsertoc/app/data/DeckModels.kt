@@ -81,6 +81,8 @@ object StarterDecks {
      * Catalog of selectable game sites shown during onboarding and quick-add.
      */
     val gameCatalog: List<DeckSource> = listOf(
+        DeckSource("g-nyt-games", "NYT Games", "https://www.nytimes.com/games", "Daily word & logic games"),
+        DeckSource("g-cluesbysam", "Clues by Sam", "https://cluesbysam.com/", "Daily logic deduction"),
         DeckSource("g-2048", "2048", "https://play2048.co/", "Math tile slide"),
         DeckSource("g-minesweeper", "Minesweeper", "https://minesweeperonline.com/", "Classic logic grid"),
         DeckSource("g-nonograms", "Nonograms", "https://www.puzzle-nonograms.com/", "Picross picture logic"),
@@ -99,7 +101,9 @@ object StarterDecks {
             title = "Classic Web Games",
             kind = DeckKind.GAMES,
             category = "Play",
-            sources = gameCatalog.filter { it.id != "g-chesscom" && it.id != "g-lichess" }.toMutableList()
+            sources = gameCatalog.filter {
+                it.id != "g-chesscom" && it.id != "g-lichess" && it.id != "g-nyt-games" && it.id != "g-cluesbysam"
+            }.toMutableList()
         ),
         Deck(
             id = "games-rss",

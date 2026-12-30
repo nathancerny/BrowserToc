@@ -40,7 +40,7 @@
             android:background="@drawable/bg_glass_pill"
             android:paddingHorizontal="10dp"
             android:paddingVertical="4dp"
-            android:text="v1.1.0"
+            android:text="v1.1.1"
             android:textColor="@color/bt_text_secondary"
             android:textSize="11sp"
             android:textStyle="bold" />
